@@ -1,82 +1,102 @@
-# Netra Cursor Plugin
+# Netra Skills
 
-Netra Cursor Plugin brings Netra observability workflows into your AI coding environment through:
-
-- An MCP server connection to Netra APIs.
-- A bundled skill for Netra best practices.
-- A lightweight plugin manifest for distribution.
-
-This repository is designed to be used as a Cursor-compatible plugin package.
-
-## What Is Included
-
-- `mcp.json` configures the Netra MCP server endpoint and authentication header.
-- `skills/netra-best-practices/SKILL.md` provides a code-first best-practices playbook for setup, tracing, context tracking, evaluations, simulations, and troubleshooting.
-- `skills/netra-mcp-usage/SKILL.md` provides a focused MCP trace-debugging workflow with query/filter/schema guidance.
-- `.cursor-plugin/plugin.json` contains plugin metadata (name, version, description, keywords, logo).
-- `assets/` contains plugin assets such as the logo.
-
-## Prerequisites
-
-- A Netra account.
-- A Netra API key.
-- Cursor (or compatible agent environment with MCP + skill support).
+Agent skills for [Netra](https://docs.getnetra.ai), the AI observability platform. They teach coding agents (Claude Code, Cursor, Codex and any other skills-ready agent) to add Netra tracing, evaluations and simulations to an application, and to debug traces through the Netra MCP server.
 
 ## Quick Start
 
-1. Clone this repository.
+### One prompt
 
-	 ```bash
-	 git clone https://github.com/<your-org>/netra-cursor-plugin.git
-	 cd netra-cursor-plugin
-	 ```
+Paste this into your coding agent:
 
-2. Export your Netra API key and MCP url.
+```text
+Install the Netra skills from https://github.com/KeyValueSoftwareSystems/netra-skills and use them to add tracing to this application with Netra, following best practices.
+```
 
-	 ```bash
-	 export NETRA_API_KEY="your-netra-api-key"
-     export NETRA_MCP_URL="https://api.getnetra.ai/mcp" # URL based on your OTLP endpoint
-	 ```
+### Install the skills yourself
 
-3. Ensure your MCP config includes the Netra server from `mcp.json`:
+Install them with the Skills CLI. It detects your coding agents and places the skills where each one expects them:
 
-	 ```json
-	 {
-		 "mcpServers": {
-			 "netra": {
-				 "url": "${NETRA_MCP_URL}",
-				 "headers": {
-					 "x-api-key": "${NETRA_API_KEY}"
-				 }
-			 }
-		 }
-	 }
-	 ```
+```bash
+npx skills add KeyValueSoftwareSystems/netra-skills
+```
 
-4. Reload your editor/agent so the MCP server and skills are discovered.
+To install a single skill, add `--skill <name>`:
 
-## Using The Netra Skill
+```bash
+npx skills add KeyValueSoftwareSystems/netra-skills --skill netra-best-practices
+```
 
-This plugin includes two complementary skills:
+Then ask your agent: "Use the Netra best practices skill to add tracing to this application."
 
-- `netra-best-practices` for integration and production best practices.
-- `netra-mcp-usage` for MCP trace querying and span-level debugging.
+## Set Your API Key And Region
 
-`netra-best-practices` helps with:
+The skills install and instrument the Netra SDK, but they cannot create an API key for you.
 
-- Tracing setup and instrumentation patterns.
-- Request context tracking (`user_id`, `session_id`, `tenant_id`).
-- Span design using auto-instrumentation, decorators, or manual spans.
-- Evaluation and simulation workflows for quality regression prevention.
+1. Sign in to Netra in your data region ([US](https://app.getnetra.ai/login) or [EU](https://app.eu.getnetra.ai/login)) and create an API key.
+2. Set these environment variables for your application:
 
-`netra-mcp-usage` helps with:
+   | Variable | US | EU |
+   | :--- | :--- | :--- |
+   | `NETRA_API_KEY` | your API key | your API key |
+   | `NETRA_OTLP_ENDPOINT` | `https://api.getnetra.ai/telemetry` | `https://api.eu.getnetra.ai/telemetry` |
 
-- Correct input construction for `mcp_netra_netra_query_traces` and `mcp_netra_netra_get_trace_by_id`.
-- Filter fields, operators, and type combinations.
-- Cursor pagination and sort strategies for investigations.
+Without `NETRA_OTLP_ENDPOINT`, the SDK prints spans to the console instead of sending them to Netra.
+
+## Skills
+
+| Skill | Use it for |
+| :--- | :--- |
+| `netra-best-practices` | Setting up the SDK and instrumenting your app: tracing, request context (`user_id`, `session_id`, `tenant_id`), custom spans and metrics, evaluations, simulations and troubleshooting. Python and TypeScript. |
+| `netra-mcp-usage` | Debugging traces through the Netra MCP server: exact inputs for trace and session queries, filters, operators, sorting and pagination. Needs the [MCP server](#optional-netra-mcp-server). |
+| `netra-evaluation-setup` | Turning a QA or development spec into evaluation datasets, evaluators and variable mappings, with an editable plan for you to review first. Needs the [MCP server](#optional-netra-mcp-server). |
 
 Typical prompts:
 
 - "Use Netra best practices to instrument this FastAPI app."
 - "Analyze a failing trace with Netra MCP and identify the root cause."
 - "Set up Netra evaluations for this retrieval workflow."
+
+## Optional: Netra MCP Server
+
+`netra-mcp-usage` and `netra-evaluation-setup` call Netra through its MCP server. Tracing with `netra-best-practices` does not need it.
+
+1. Export your API key and the MCP URL for your region:
+
+   ```bash
+   export NETRA_API_KEY="your-netra-api-key"
+   export NETRA_MCP_URL="https://api.getnetra.ai/mcp" # EU: https://api.eu.getnetra.ai/mcp
+   ```
+
+2. Add the Netra server from [`mcp.json`](mcp.json) to your agent's MCP config:
+
+   ```json
+   {
+     "mcpServers": {
+       "netra": {
+         "url": "${NETRA_MCP_URL}",
+         "headers": {
+           "x-api-key": "${NETRA_API_KEY}"
+         }
+       }
+     }
+   }
+   ```
+
+3. Reload your editor or agent so it discovers the server.
+
+In Cursor the tools appear with a prefix, for example `mcp_netra_netra_query_traces` and `mcp_netra_netra_get_trace_by_id`.
+
+## Cursor Plugin
+
+This repository is also a Cursor-compatible plugin package. Loading it as a plugin gives you the skills and the MCP server config together; set the environment variables above and reload Cursor.
+
+## Repository Layout
+
+- `skills/<name>/SKILL.md`: the skills. `netra-best-practices` keeps its Python and TypeScript guides under `references/`.
+- `mcp.json`: the Netra MCP server endpoint and authentication header.
+- `.cursor-plugin/plugin.json`: Cursor plugin metadata (name, version, description, keywords, logo).
+- `assets/`: plugin assets such as the logo.
+
+## Issues
+
+Report problems at https://github.com/KeyValueSoftwareSystems/netra-skills/issues.
