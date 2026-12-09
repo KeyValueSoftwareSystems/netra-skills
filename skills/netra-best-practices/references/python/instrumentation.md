@@ -107,7 +107,6 @@ def fulfill_order(order: dict):
         current.add_event("order.completed")
     return result
 
-@agent
 class OrderAgent:
     @task(name="validate-order")
     def validate(self, order: dict):
@@ -119,6 +118,7 @@ class OrderAgent:
     def dispatch(self, order: dict):
         return {"status": "queued", "order_id": order.get("id")}
 
+    @agent(name="order-agent")
     def orchestrate(self, order: dict):
         self.validate(order)
         return self.dispatch(order)
@@ -130,6 +130,68 @@ def tool_call():
 ```
 
 Decorators automatically capture parameters and exceptions. Keep instrumentation focused on high-value workflow boundaries to avoid noisy traces.
+
+## Agent Naming
+
+Netra groups traces by agent using the `netra.agent.name` attribute. Online evaluations and the agent views in the dashboard filter on it, so every agent needs one stable, readable name.
+
+There is no setter for this attribute. The SDK sets it from the name of the innermost agent span, and it stamps the same value on every span started inside that agent: LLM calls, tools and tasks. To set it, wrap each agent's run in an agent span with an explicit name.
+
+### Put `@agent` on the entry point, not on the class
+
+Decorate the function or method that runs the agent, and always pass `name=`:
+
+```python
+from netra.decorators import agent
+
+class SupportAgent:
+    @agent(name="support-agent")
+    def run(self, message: str) -> str:
+        ...  # every span started in here gets netra.agent.name = "support-agent"
+```
+
+Avoid decorating the whole class with `@agent`. On a class, every public method becomes its own agent span named `ClassName.method_name`. The agent then appears under a different name for each method (`SupportAgent.run`, `SupportAgent.lookup`, ...). Any `@task` method inside the class also gets an extra agent span wrapped around it.
+
+If you leave out `name=`, the function's name is used, which ties the agent name to your code. Always pass an explicit name.
+
+### Multi-agent applications
+
+Give each agent its own `@agent(name=...)`. When agents call each other, each span carries the name of the innermost agent. Work done by a sub-agent is attributed to that sub-agent, and work done after it returns is attributed to the caller again.
+
+```python
+@agent(name="planner-agent")
+def plan(task: str):
+    steps = make_plan(task)
+    return [research(step) for step in steps]
+
+@agent(name="research-agent")
+def research(step: str):
+    ...  # spans in here get netra.agent.name = "research-agent"
+```
+
+### Manual agent spans
+
+If you can't use the decorator, open a manual span with `as_type=SpanType.AGENT`. Its name sets `netra.agent.name` for every span started inside it:
+
+```python
+from netra import Netra, SpanType
+
+with Netra.start_span("support-agent", as_type=SpanType.AGENT):
+    ...  # netra.agent.name = "support-agent"
+```
+
+If the agent's name is only known after the span has started (for example, it is loaded from config), call `update_span_name`. Spans started after the call get the new name. Spans that already started keep the old one.
+
+```python
+with Netra.start_span("agent", as_type=SpanType.AGENT) as span:
+    config = load_agent_config(agent_id)
+    span.update_span_name(config.name)
+    ...
+```
+
+### Framework-native agents
+
+Some auto-instrumentations set agent names from the framework's own agent objects. For example, the LiveKit integration sets `netra.agent.name` from the worker's agent name. Other integrations, such as Google ADK and Agno, record `gen_ai.agent.name` instead. When a framework doesn't set `netra.agent.name`, wrap the call that runs the agent with `@agent(name=...)` or a manual agent span.
 
 ## Manual Instrumentation
 
@@ -242,7 +304,7 @@ def generate():
 ## Recommended Rollout Strategy
 
 1. Start with auto-instrumentation for broad, immediate coverage.
-2. Add decorators for business semantics (`@workflow` → `@agent` → `@task`).
+2. Add decorators for business semantics (`@workflow` → `@agent` → `@task`), with an explicit `name=` on every `@agent`.
 3. Use manual spans only for operations requiring precise boundaries or custom metadata.
 
 ## Validation Checklist
@@ -251,8 +313,9 @@ def generate():
 2. Initialization happens **before** instrumented library usage.
 3. High-level operations appear as workflow spans.
 4. `Netra.set_root_input()` is called at the entry point with the user's input, and `Netra.set_root_output()` (or `Netra.set_root_output_stream()` for streaming) is called with the final result before returning. For SSE/generator streaming, chunks are accumulated and `set_root_output` is called after iteration completes.
-5. `Netra.shutdown()` is called on graceful app termination.
-6. All `InstrumentSet` values and `SpanType` values used are verified against the official Netra documentation listed in the **References** section below.
+5. Every agent's run is wrapped in an agent span (`@agent(name=...)` on its entry point, or `Netra.start_span(..., as_type=SpanType.AGENT)`) with a stable, human-readable name, so `netra.agent.name` is set on its spans. `@agent` is not used on whole classes.
+6. `Netra.shutdown()` is called on graceful app termination.
+7. All `InstrumentSet` values and `SpanType` values used are verified against the official Netra documentation listed in the **References** section below.
 
 ## References
 

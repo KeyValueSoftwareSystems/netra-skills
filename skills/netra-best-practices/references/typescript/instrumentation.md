@@ -95,7 +95,6 @@ class OrderWorkflow {
   }
 }
 
-@agent({ name: "order-agent" })
 class OrderAgent {
   @task({ name: "validate-order" })
   async validate(order: { items: unknown[] }) {
@@ -109,6 +108,7 @@ class OrderAgent {
     return { status: "queued", orderId: order.id };
   }
 
+  @agent({ name: "order-agent" })
   async orchestrate(order: { id: string; items: unknown[] }) {
     await this.validate(order);
     return this.dispatch(order);
@@ -117,6 +117,60 @@ class OrderAgent {
 ```
 
 Decorators automatically capture parameters and exceptions. Focus instrumentation on high-value workflow boundaries to avoid noisy traces.
+
+## Agent Naming
+
+Netra groups traces by agent using the `netra.agent.name` attribute. Online evaluations and the agent views in the dashboard filter on it, so every agent needs one stable, readable name.
+
+There is no setter for this attribute. The SDK sets it from the name of the innermost `@agent` span, and it stamps the same value on every span started inside that agent: LLM calls, tools and tasks. To set it, wrap each agent's run with `@agent` and give it an explicit name.
+
+### Put `@agent` on the entry method, not on the class
+
+Decorate the method that runs the agent, and always pass `name`:
+
+```typescript
+import { agent } from "netra-sdk/decorators";
+
+class SupportAgent {
+  @agent({ name: "support-agent" })
+  async run(message: string): Promise<string> {
+    // every span started in here gets netra.agent.name = "support-agent"
+  }
+}
+```
+
+Avoid decorating the whole class with `@agent`. On a class, every method becomes its own agent span named `<name>.<methodName>` (for example `support-agent.run` and `support-agent.lookup`), so the agent appears under a different name for each method. Any `@task` method inside the class also gets an extra agent span wrapped around it.
+
+If you leave out `name`, the method's name is used, which ties the agent name to your code. Always pass an explicit name.
+
+### Multi-agent applications
+
+Give each agent its own `@agent({ name })`. When agents call each other, each span carries the name of the innermost agent. Work done by a sub-agent is attributed to that sub-agent, and work done after it returns is attributed to the caller again.
+
+```typescript
+class PlannerAgent {
+  @agent({ name: "planner-agent" })
+  async plan(task: string) {
+    const steps = await makePlan(task);
+    return Promise.all(steps.map((step) => new ResearchAgent().research(step)));
+  }
+}
+
+class ResearchAgent {
+  @agent({ name: "research-agent" })
+  async research(step: string) {
+    // spans in here get netra.agent.name = "research-agent"
+  }
+}
+```
+
+### Manual spans do not set the agent name
+
+In the TypeScript SDK, `Netra.startSpan(name, { asType: SpanType.AGENT })` creates an agent-typed span but does **not** set `netra.agent.name` on it or on its children. Only the `@agent` decorator sets the name. If agent logic is not in a class method, move it into one and decorate that method. Don't rely on a manual agent span for naming.
+
+### Framework-native agents
+
+Some auto-instrumentations set agent names from the framework's own agent objects. For example, the OpenAI Agents integration sets `netra.agent.name` from each agent's `name`. When a framework doesn't set it, wrap the call that runs the agent in an `@agent({ name })` method.
 
 ## Manual Instrumentation
 
@@ -262,7 +316,7 @@ Netra.runWithRootSpan(() => {
 ## Recommended Rollout Strategy
 
 1. Start with auto-instrumentation for broad, immediate coverage.
-2. Add decorators for business semantics (`@workflow` → `@agent` → `@task`).
+2. Add decorators for business semantics (`@workflow` → `@agent` → `@task`), with an explicit `name` on every `@agent`.
 3. Use manual spans only for operations requiring precise boundaries or custom metadata.
 
 ## Validation Checklist
@@ -272,8 +326,9 @@ Netra.runWithRootSpan(() => {
 3. `experimentalDecorators: true` is set in `tsconfig.json` if using decorators.
 4. Manual spans always call `span.end()` in a `finally` block.
 5. `Netra.setRootInput()` is called at the entry point with the user's input, and `Netra.setRootOutput()` is called with the final result before returning. For SSE/generator streaming, chunks are accumulated and `setRootOutput` is called after iteration completes.
-6. `await Netra.shutdown()` is called on graceful app termination.
-7. All `NetraInstruments` values and `SpanType` values used are verified against the official Netra documentation listed in the **References** section below.
+6. Every agent's run goes through an `@agent({ name })` method with a stable, human-readable name, so `netra.agent.name` is set on its spans. `@agent` is not used on whole classes, and manual `SpanType.AGENT` spans are not relied on for naming.
+7. `await Netra.shutdown()` is called on graceful app termination.
+8. All `NetraInstruments` values and `SpanType` values used are verified against the official Netra documentation listed in the **References** section below.
 
 ## References
 
