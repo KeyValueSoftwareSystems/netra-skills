@@ -46,7 +46,7 @@ Without `NETRA_OTLP_ENDPOINT`, the SDK prints spans to the console instead of se
 
 | Skill | Use it for |
 | :--- | :--- |
-| `netra-best-practices` | Setting up the SDK and instrumenting your app: tracing, request context (`user_id`, `session_id`, `tenant_id`), custom spans and metrics, evaluations, simulations and troubleshooting. Python and TypeScript. |
+| `netra-best-practices` | Setting up the SDK and instrumenting your app: tracing, request context (`user_id`, `session_id`, `tenant_id`), custom spans and metrics, evaluations, simulations and troubleshooting. Python and TypeScript use the Netra SDK. Other stacks (Java/Kotlin, Go, C#/.NET, Ruby, PHP, Rust, Elixir) use OpenTelemetry: OTLP/HTTP export with `x-api-key`, LLM, token, agent and tool attributes, root input/output and distributed tracing, plus auditing and cleaning up tracing that already exists, with approval for each removal. |
 | `netra-mcp-usage` | Debugging traces through the Netra MCP server: exact inputs for trace and session queries, filters, operators, sorting and pagination. Needs the [MCP server](#optional-netra-mcp-server). |
 | `netra-evaluation-setup` | Turning a QA or development spec into evaluation datasets, evaluators and variable mappings, with an editable plan for you to review first. Needs the [MCP server](#optional-netra-mcp-server). |
 
@@ -92,7 +92,7 @@ This repository is also a Cursor-compatible plugin package. Loading it as a plug
 
 ## Repository Layout
 
-- `skills/<name>/SKILL.md`: the skills. `netra-best-practices` keeps its Python and TypeScript guides under `references/`.
+- `skills/<name>/SKILL.md`: the skills. `netra-best-practices` keeps its Python, TypeScript and OpenTelemetry (`otel/`) guides under `references/`.
 - `mcp.json`: the Netra MCP server endpoint and authentication header.
 - `.cursor-plugin/plugin.json`: Cursor plugin metadata (name, version, description, keywords, logo).
 - `assets/`: plugin assets such as the logo.
