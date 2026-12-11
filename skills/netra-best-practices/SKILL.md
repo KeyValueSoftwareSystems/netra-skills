@@ -17,7 +17,7 @@ Before doing anything else, determine whether the project is **Python** or **Typ
 | `pyproject.toml`, `setup.py`, `requirements.txt`, `Pipfile` | Python                  |
 | `package.json`, `tsconfig.json`, `bun.lockb`                | TypeScript / JavaScript |
 
-If both are present (monorepo), ask the user which sub-project they are working on. If neither is found, ask the user.
+If both are present (monorepo), ask the user which sub-project they are working on. If the project is another stack (Java/Kotlin, Go, C#/.NET, Ruby, PHP, Rust, Elixir, …), stop and use the `netra-otel-integration` skill instead: there is no Netra SDK for it. If no signal file is found, ask the user.
 
 **From this point forward, use ONLY the references for the detected language. Never mix Python and TypeScript patterns.**
 

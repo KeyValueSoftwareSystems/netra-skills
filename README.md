@@ -49,6 +49,7 @@ Without `NETRA_OTLP_ENDPOINT`, the SDK prints spans to the console instead of se
 | `netra-best-practices` | Setting up the SDK and instrumenting your app: tracing, request context (`user_id`, `session_id`, `tenant_id`), custom spans and metrics, evaluations, simulations and troubleshooting. Python and TypeScript. |
 | `netra-mcp-usage` | Debugging traces through the Netra MCP server: exact inputs for trace and session queries, filters, operators, sorting and pagination. Needs the [MCP server](#optional-netra-mcp-server). |
 | `netra-evaluation-setup` | Turning a QA or development spec into evaluation datasets, evaluators and variable mappings, with an editable plan for you to review first. Needs the [MCP server](#optional-netra-mcp-server). |
+| `netra-otel-integration` | Adding Netra tracing to apps in stacks without a Netra SDK (Java/Kotlin, Go, C#/.NET, Ruby, PHP, Rust, Elixir) through OpenTelemetry: OTLP/HTTP export with `x-api-key`, LLM and message tracing, token and cost attributes, agents and tools, root input/output and distributed tracing. Also audits and cleans up tracing that already exists (duplicate LLM spans, double-counted cost, wrong exporters or keys, dead pipelines), with approval for each removal. |
 
 Typical prompts:
 
