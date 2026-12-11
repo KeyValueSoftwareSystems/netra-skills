@@ -5,7 +5,7 @@ description: How to audit a service that already has tracing (OpenTelemetry, a C
 
 # Auditing and Cleaning Up an Existing Setup
 
-Use this when Phase 0 finds any tracing already in the service. The target is the same as for a new integration: the span tree, keys and export rules in `SKILL.md`, `attribute-contract.md` and `exporter-setup.md`. Cleanup means bringing what exists to that target by **fixing, removing or adding** pieces. It does not mean adding a second, parallel setup on top.
+Use this when Phase 0 finds any tracing already in the service. The target is the same as for a new integration: the span tree, keys and export rules in `instrumentation.md`, `attribute-contract.md` and `exporter-setup.md`. Cleanup means bringing what exists to that target by **fixing, removing or adding** pieces. It does not mean adding a second, parallel setup on top.
 
 Work in this order: inventory (read only) → findings → cleanup plan → user approval → apply step by step → before/after check.
 
@@ -96,7 +96,7 @@ Present the findings table, then a plan with four groups. Every item names its f
 - **Keep**: what already meets the contract, so the user sees it was checked.
 - **Fix**: changes to existing code or config (exporter protocol, endpoint, header, key names, translation processor, moving root I/O).
 - **Remove**: duplicate spans, dead exporters, debug exporters, unused dependencies, other vendors' SDKs. For each removal, say what stops working (for example "traces stop arriving in Langfuse") and ask about each one separately.
-- **Add**: what is still missing, done by the normal integration phases (Phases 1–5 in `SKILL.md`).
+- **Add**: what is still missing, done by the normal integration phases (Phases 1–5 in `instrumentation.md`).
 
 Tell the user what will change in Netra once the plan is applied: for example, cost per trace drops because a duplicate GENERATION span is gone, or traces move from two roots to one. Dashboards, alerts and evaluations built on the old numbers will shift.
 
